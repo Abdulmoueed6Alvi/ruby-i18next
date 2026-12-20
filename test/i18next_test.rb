@@ -2,7 +2,6 @@
 
 require "test_helper"
 require "tmpdir"
-require "bigdecimal"
 
 class I18nextTest < Minitest::Test
   RESOURCES = {
@@ -54,7 +53,7 @@ class I18nextTest < Minitest::Test
     assert_equal "0 Nachrichten", @i18n.t("inbox.count", count: 0, lng: "de-CH")
     assert_equal "21 сообщение", @i18n.t("inbox.count", count: 21, lng: "ru")
     assert_equal "5 сообщений", @i18n.t("inbox.count", count: 5, lng: "ru")
-    assert_equal "2.5 messages", @i18n.t("inbox.count", count: BigDecimal("2.5"))
+    assert_equal "2.5 messages", @i18n.t("inbox.count", count: Rational(5, 2))
     assert_equal "1 message", @i18n.t("inbox.count", count: Rational(2, 2))
   end
 
