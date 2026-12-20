@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require "bigdecimal"
-
 module I18next
   # CLDR plural rules, picked the way Intl.PluralRules picks them in Node.
   #
@@ -65,27 +63,29 @@ module I18next
     # The CLDR operands of a number as Intl.PluralRules sees it (at most 3 fraction digits).
     Operands = Struct.new(:n, :i, :v, :w, :f, :t, :e) do
       def self.from(number)
-        number = number.to_f if number.is_a?(Rational) || number.is_a?(BigDecimal)
-        number = number.to_f if number.is_a?(Integer) && number.abs > 2**53
-        decimal =
-          case number
-          when Integer then BigDecimal(number)
-          when Float
-            return nil unless number.finite?
+        return nil unless number.is_a?(Numeric) && number.real?
 
-            BigDecimal(Js.number_to_s(number.abs))
+        number = number.to_f unless number.is_a?(Integer) || number.is_a?(Float)
+        number = number.to_f if number.is_a?(Integer) && number.abs > 2**53
+        exact =
+          if number.is_a?(Integer)
+            Rational(number.abs)
           else
-            return nil
+            return nil unless number.finite?
+            return new(0, 0, 0, 0, 0, 0, 0) if number.zero?
+
+            digits, point = Js.shortest_digits(number.abs)
+            scale = digits.length - point
+            scale.positive? ? Rational(digits.to_i, 10**scale) : Rational(digits.to_i * (10**-scale))
           end
-        decimal = decimal.abs.round(3, BigDecimal::ROUND_HALF_UP)
-        text = decimal.to_s("F")
-        int_part, frac = text.split(".")
-        frac = (frac || "").sub(/0+\z/, "")
-        frac = "" if frac == "0"
+        rounded = exact.round(3, half: :up)
+        whole = rounded.floor
+        thousandths = ((rounded - whole) * 1000).to_i
+        frac = thousandths.zero? ? "" : format("%03d", thousandths).sub(/0+\z/, "")
         # ICU keeps only the lowest 18 integer digits for the i operand.
-        i = int_part.to_i % (10**18)
+        i = whole % (10**18)
         f = frac.empty? ? 0 : frac.to_i
-        n = frac.empty? ? int_part.to_i : decimal
+        n = frac.empty? ? whole : rounded
         new(n, i, frac.length, frac.length, f, f, 0)
       end
     end

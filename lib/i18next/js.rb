@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require "bigdecimal"
-
 module I18next
   # Marks a value that is missing (JavaScript's undefined), as opposed to nil (null).
   UNDEFINED = Object.new
@@ -94,9 +92,10 @@ module I18next
       when true then "true"
       when false then "false"
       when Integer then value.to_s
-      when Float, Rational, BigDecimal then number_to_s(value.to_f)
+      when Float then number_to_s(value)
       when Array then value.map { |v| nullish?(v) ? "" : to_js_string(v) }.join(",")
       when Hash, Details then "[object Object]"
+      when Numeric then value.real? ? number_to_s(value.to_f) : value.to_s
       when Symbol then value.to_s
       else value.to_s
       end
